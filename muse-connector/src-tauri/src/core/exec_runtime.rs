@@ -32,7 +32,7 @@ pub(crate) const APPROVAL_TTL_LOCAL_SECS: u64 = 180;
 pub(crate) const APPROVAL_TTL_REMOTE_SECS: u64 = 180;
 pub(crate) const MIN_TIMED_GRANT_SECS: u64 = 60;
 pub(crate) const MAX_TIMED_GRANT_FULL_SECS: u64 = 24 * 60 * 60;
-pub(crate) const MAX_TIMED_GRANT_SANDBOX_SECS: u64 = 7 * 24 * 60 * 60;
+pub(crate) const MAX_TIMED_GRANT_SANDBOX_SECS: u64 = 36_500 * 24 * 60 * 60;
 pub(crate) const TIMED_GRANT_LONG_SANDBOX_THRESHOLD_SECS: u64 = 24 * 60 * 60;
 const TIMED_GRANT_EXPIRY_POLL_SLICE: Duration = Duration::from_secs(30);
 const SESSION_TTL: Duration = Duration::from_secs(4 * 60 * 60);
@@ -1409,10 +1409,10 @@ impl ExecRuntime {
         if !tier.valid_duration(duration_sec) {
             return Err(match tier {
                 TimedGrantTier::Sandbox => crate::profile::msg(
-                    "沙箱内限时免审批时长须在 1 分钟至 7 天之间",
-                    "Sandbox timed auto-approve duration must be between 1 minute and 7 days",
-                    "サンドボックス内の期限付き自動承認は 1 分〜7 日の範囲で指定してください",
-                    "샌드박스 시간 제한 자동 승인 기간은 1분에서 7일 사이여야 합니다",
+                    "沙箱内限时免审批时长须在 1 分钟至 36500 天之间",
+                    "Sandbox timed auto-approve duration must be between 1 minute and 36500 days",
+                    "サンドボックス内の期限付き自動承認は 1 分〜36500 日の範囲で指定してください",
+                    "샌드박스 시간 제한 자동 승인 기간은 1분에서 36500일 사이여야 합니다",
                 ),
                 TimedGrantTier::Full => crate::profile::msg(
                     "完全放行时长须在 1 分钟至 24 小时之间",
@@ -3272,13 +3272,20 @@ mod tests {
     #[test]
     fn duration_boundaries_honor_min_and_tier_limits() {
         for tier in [TimedGrantTier::Sandbox, TimedGrantTier::Full] {
-            for invalid in [0, 59, 8 * 86400, u64::MAX] {
+            for invalid in [0, 59, 36_500 * 86400 + 1, u64::MAX] {
                 assert!(!tier.valid_duration(invalid));
             }
             for valid in [60, 900, 1800, 3600, 5400, 4 * 3600, 24 * 3600] {
                 assert!(tier.valid_duration(valid));
             }
-            for secs in [24 * 3600 + 1, 36 * 3600, 2 * 86400, 7 * 86400] {
+            for secs in [
+                24 * 3600 + 1,
+                36 * 3600,
+                2 * 86400,
+                7 * 86400,
+                8 * 86400,
+                36_500 * 86400,
+            ] {
                 assert_eq!(tier.valid_duration(secs), tier == TimedGrantTier::Sandbox);
             }
         }

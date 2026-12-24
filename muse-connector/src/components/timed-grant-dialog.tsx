@@ -18,6 +18,8 @@ import { AppTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@/component
 import { formatTokenLabel } from "@/lib/agent-setup";
 import type { BridgeModel, TimedGrantTier } from "@/lib/use-bridge";
 
+const PERMANENT_SECONDS = 36500 * 86400;
+
 const PRESET_SECONDS = [
   { sec: 900, label: "15 分钟" },
   { sec: 1800, label: "30 分钟" },
@@ -58,13 +60,16 @@ export default function TimedGrantDialog({
   const isFull = tier === "full";
 
   const custom = preset === "custom" || preset === "custom_days";
+  const isPermanent = preset === "permanent" && !isFull;
   const days = preset === "custom_days";
   const rawDuration = days ? customDays : customHours;
   const validCustom = /^[0-9]+$/.test(rawDuration) && Number(rawDuration) >= 1
-    && Number(rawDuration) <= (days ? 7 : 24) && !(days && isFull);
-  const durationSec = custom
-    ? validCustom ? Number(rawDuration) * (days ? 86400 : 3600) : 0
-    : Number(preset);
+    && Number(rawDuration) <= (days ? 36500 : 24) && !(days && isFull);
+  const durationSec = isPermanent
+    ? PERMANENT_SECONDS
+    : custom
+      ? validCustom ? Number(rawDuration) * (days ? 86400 : 3600) : 0
+      : Number(preset);
 
   const selectedTokens = useMemo(
     () => tokens.filter((tok) => selectedIds.includes(tok.id)),
@@ -72,11 +77,16 @@ export default function TimedGrantDialog({
   );
   const selectedNames = selectedTokens.map((tok) => formatTokenLabel(tok));
   const presetLabel = PRESET_SECONDS.find((item) => item.sec === durationSec)?.label;
-  const durationLabel = custom
-    ? durationSec ? t(days ? "{0}天" : "{0} 小时", Number(rawDuration)) : "—"
-    : presetLabel ? t(presetLabel) : "—";
+  const durationLabel = isPermanent
+    ? t("永久（直至重启）")
+    : custom
+      ? durationSec ? t(days ? "{0}天" : "{0} 小时", Number(rawDuration)) : "—"
+      : presetLabel ? t(presetLabel) : "—";
 
   const longConfirm = useMemo(() => {
+    if (isPermanent) {
+      return { required: false, kind: "none" as const, expected: "" };
+    }
     if (isFull && durationSec > 4 * 3600) {
       return { required: true, kind: "hours" as const, expected: String(Math.round(durationSec / 3600)) };
     }
@@ -84,10 +94,10 @@ export default function TimedGrantDialog({
       return { required: true, kind: "days" as const, expected: String(Math.round(durationSec / 86400)) };
     }
     return { required: false, kind: "none" as const, expected: "" };
-  }, [isFull, durationSec]);
+  }, [isFull, isPermanent, durationSec]);
 
   const longConfirmOk = !longConfirm.required || longConfirmInput.trim() === longConfirm.expected;
-  const delaySeconds = isFull || durationSec > 24 * 3600 ? 5 : durationSec > 3600 ? 3 : 0;
+  const delaySeconds = 0;
 
   useEffect(() => {
     if (!open) return;
@@ -348,7 +358,7 @@ export default function TimedGrantDialog({
                 onClick={() => {
                   if (tier === "full") return;
                   setTier("full");
-                  if (preset === "custom_days") setPreset("1800");
+                  if (preset === "custom_days" || preset === "permanent") setPreset("1800");
                   setSelectedIds((prev) => (prev.length > 1 ? [] : prev));
                 }}
                 className={`cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
@@ -385,14 +395,24 @@ export default function TimedGrantDialog({
                 {t("自定义小时")}
               </Button>
               {!isFull ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={preset === "custom_days" ? "default" : "outline"}
-                  onClick={() => setPreset("custom_days")}
-                >
-                  {t("自定义天数")}
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={preset === "custom_days" ? "default" : "outline"}
+                    onClick={() => setPreset("custom_days")}
+                  >
+                    {t("自定义天数")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={preset === "permanent" ? "default" : "outline"}
+                    onClick={() => setPreset("permanent")}
+                  >
+                    {t("永久")}
+                  </Button>
+                </>
               ) : null}
             </div>
             {preset === "custom" ? (
@@ -415,15 +435,15 @@ export default function TimedGrantDialog({
                 <Input
                   type="number"
                   min={1}
-                  max={7}
+                  max={36500}
                   step={1}
                   value={customDays}
                   aria-label={t("自定义天数")}
                   aria-invalid={!durationSec}
                   onChange={(e) => setCustomDays(e.target.value)}
-                  className="w-24 bg-transparent font-mono aria-invalid:border-status-error"
+                  className="w-28 bg-transparent font-mono aria-invalid:border-status-error"
                 />
-                <span className="text-caption text-muted-foreground">{t("天（1–7，上限 7 天）")}</span>
+                <span className="text-caption text-muted-foreground">{t("天（1–36500）")}</span>
               </div>
             ) : null}
             {custom && !validCustom ? (

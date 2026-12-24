@@ -51,7 +51,7 @@
       tmFullSingleChoose: "请选择一个 Muse 完全放行。",
       tmOverwriteHint: "其中 {0} 个 Muse 已有授权，确认后将按本次设置更新。",
       tmCustomDaysBtn: "自定义天数",
-      tmDaysUnit: "天（1–7，上限 7 天）",
+      tmDaysUnit: "天（1–36500）",
       tmLongDaysConfirmLabel: "超过 24 小时的沙箱免审批需二次确认：请输入天数数字「{0}」",
       rmTitle: "收回限时免审批",
       rmLead: "勾选要收回免审批权限的 Muse；正在运行的命令可按需一并中止。",
@@ -273,7 +273,7 @@
       tmFullSingleChoose: "Select one Muse for full auto-approval.",
       tmOverwriteHint: "{0} selected Muse(s) already have active grants and will be updated.",
       tmCustomDaysBtn: "Custom Days",
-      tmDaysUnit: "days (1–7 max)",
+      tmDaysUnit: "days (1–36500 max)",
       tmLongDaysConfirmLabel: "Sandbox auto-approve over 24h requires confirmation: type \"{0}\"",
       rmTitle: "Revoke Timed Auto-Approve",
       rmLead: "Select the Muse tokens to revoke. Running commands can optionally be aborted together.",
@@ -495,7 +495,7 @@
       tmFullSingleChoose: "完全許可する Muse を 1 つ選択してください。",
       tmOverwriteHint: "選択中の {0} 件は既に有効で、この設定で更新されます。",
       tmCustomDaysBtn: "日数指定",
-      tmDaysUnit: "日（1–7、上限 7 日）",
+      tmDaysUnit: "日（1–36500）",
       tmLongDaysConfirmLabel: "24 時間を超えるサンドボックス自動承認は追加確認が必要です：日数「{0}」を入力してください",
       rmTitle: "期限付き自動承認を取り消す",
       rmLead: "自動承認を取り消す Muse を選択してください。実行中のコマンドもまとめて中断できます。",
@@ -717,7 +717,7 @@
       tmFullSingleChoose: "전체 허용할 Muse를 하나 선택하세요.",
       tmOverwriteHint: "선택한 항목 중 {0}개는 이미 활성 상태이며 이번 설정으로 갱신됩니다.",
       tmCustomDaysBtn: "직접 입력(일)",
-      tmDaysUnit: "일 (1–7, 최대 7일)",
+      tmDaysUnit: "일 (1–36500)",
       tmLongDaysConfirmLabel: "24시간 초과 샌드박스 자동 승인은 추가 확인이 필요합니다: 일수 숫자 \"{0}\" 입력",
       rmTitle: "시간 제한 자동 승인 회수",
       rmLead: "자동 승인을 회수할 Muse를 선택하세요. 실행 중인 명령도 함께 중단할 수 있습니다.",
@@ -2720,7 +2720,7 @@
     if (modalPreset !== "custom" && modalPreset !== "custom_days") return Number(modalPreset);
     const days = modalPreset === "custom_days";
     const raw = $(days ? "tm-days-input" : "tm-hours-input").value;
-    if (!/^[0-9]+$/.test(raw) || Number(raw) < 1 || Number(raw) > (days ? 7 : 24) ||
+    if (!/^[0-9]+$/.test(raw) || Number(raw) < 1 || Number(raw) > (days ? 36500 : 24) ||
         (days && modalTier !== "sandbox")) return 0;
     return Number(raw) * (days ? 86400 : 3600);
   }
@@ -2994,7 +2994,7 @@
   function startModalCountdownIfNeeded() {
     clearInterval(modalCountdownTimer);
     const durSec = getSelectedDurationSec();
-    modalCountdownLeft = modalTier === "full" || durSec > 24 * 3600 ? 5 : durSec > 3600 ? 3 : 0;
+    modalCountdownLeft = 0;
     updateModalConfirmState();
     if (modalCountdownLeft > 0) {
       modalCountdownTimer = setInterval(() => {

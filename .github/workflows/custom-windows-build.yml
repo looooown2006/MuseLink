@@ -1,0 +1,39 @@
+name: Custom Windows Build
+
+on:
+  push:
+    branches:
+      - custom/unlimited-grant
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: muse-connector/pnpm-lock.yaml
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: muse-connector/src-tauri
+      - run: pnpm -C muse-connector install --frozen-lockfile
+      - run: pnpm -C muse-connector build
+      - run: cargo test --manifest-path muse-connector/src-tauri/Cargo.toml --lib duration_boundaries_honor_min_and_tier_limits --locked
+      - run: pnpm -C muse-connector tauri build --no-bundle --ci
+      - uses: actions/upload-artifact@v7
+        with:
+          name: muse-connector-windows-custom
+          path: muse-connector/src-tauri/target/release/muse-connector.exe
+          if-no-files-found: error
