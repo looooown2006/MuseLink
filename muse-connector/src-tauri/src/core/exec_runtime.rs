@@ -31,7 +31,7 @@ const JOB_RETENTION: Duration = Duration::from_secs(15 * 60);
 pub(crate) const APPROVAL_TTL_LOCAL_SECS: u64 = 180;
 pub(crate) const APPROVAL_TTL_REMOTE_SECS: u64 = 180;
 pub(crate) const MIN_TIMED_GRANT_SECS: u64 = 60;
-pub(crate) const MAX_TIMED_GRANT_FULL_SECS: u64 = 24 * 60 * 60;
+pub(crate) const MAX_TIMED_GRANT_FULL_SECS: u64 = 36_500 * 24 * 60 * 60;
 pub(crate) const MAX_TIMED_GRANT_SANDBOX_SECS: u64 = 36_500 * 24 * 60 * 60;
 pub(crate) const TIMED_GRANT_LONG_SANDBOX_THRESHOLD_SECS: u64 = 24 * 60 * 60;
 const TIMED_GRANT_EXPIRY_POLL_SLICE: Duration = Duration::from_secs(30);
@@ -1415,10 +1415,10 @@ impl ExecRuntime {
                     "샌드박스 시간 제한 자동 승인 기간은 1분에서 36500일 사이여야 합니다",
                 ),
                 TimedGrantTier::Full => crate::profile::msg(
-                    "完全放行时长须在 1 分钟至 24 小时之间",
-                    "Full auto-approve duration must be between 1 minute and 24 hours",
-                    "完全自動承認の期間は 1 分〜24 時間の範囲で指定してください",
-                    "전체 자동 승인 기간은 1분에서 24시간 사이여야 합니다",
+                    "完全放行时长须在 1 分钟至 36500 天之间",
+                    "Full auto-approve duration must be between 1 minute and 36500 days",
+                    "完全自動承認の期間は 1 分〜36500 日の範囲で指定してください",
+                    "전체 자동 승인 기간은 1분에서 36500일 사이여야 합니다",
                 ),
             });
         }
@@ -3286,7 +3286,7 @@ mod tests {
                 8 * 86400,
                 36_500 * 86400,
             ] {
-                assert_eq!(tier.valid_duration(secs), tier == TimedGrantTier::Sandbox);
+                assert!(tier.valid_duration(secs));
             }
         }
     }

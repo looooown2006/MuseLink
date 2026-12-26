@@ -60,11 +60,11 @@ export default function TimedGrantDialog({
   const isFull = tier === "full";
 
   const custom = preset === "custom" || preset === "custom_days";
-  const isPermanent = preset === "permanent" && !isFull;
+  const isPermanent = preset === "permanent";
   const days = preset === "custom_days";
   const rawDuration = days ? customDays : customHours;
   const validCustom = /^[0-9]+$/.test(rawDuration) && Number(rawDuration) >= 1
-    && Number(rawDuration) <= (days ? 36500 : 24) && !(days && isFull);
+    && Number(rawDuration) <= (days ? 36500 : 24);
   const durationSec = isPermanent
     ? PERMANENT_SECONDS
     : custom
@@ -87,11 +87,11 @@ export default function TimedGrantDialog({
     if (isPermanent) {
       return { required: false, kind: "none" as const, expected: "" };
     }
+    if (durationSec > 24 * 3600) {
+      return { required: true, kind: "days" as const, expected: String(Math.round(durationSec / 86400)) };
+    }
     if (isFull && durationSec > 4 * 3600) {
       return { required: true, kind: "hours" as const, expected: String(Math.round(durationSec / 3600)) };
-    }
-    if (!isFull && durationSec > 24 * 3600) {
-      return { required: true, kind: "days" as const, expected: String(Math.round(durationSec / 86400)) };
     }
     return { required: false, kind: "none" as const, expected: "" };
   }, [isFull, isPermanent, durationSec]);
@@ -358,7 +358,6 @@ export default function TimedGrantDialog({
                 onClick={() => {
                   if (tier === "full") return;
                   setTier("full");
-                  if (preset === "custom_days" || preset === "permanent") setPreset("1800");
                   setSelectedIds((prev) => (prev.length > 1 ? [] : prev));
                 }}
                 className={`cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
@@ -394,26 +393,22 @@ export default function TimedGrantDialog({
               >
                 {t("自定义小时")}
               </Button>
-              {!isFull ? (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={preset === "custom_days" ? "default" : "outline"}
-                    onClick={() => setPreset("custom_days")}
-                  >
-                    {t("自定义天数")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={preset === "permanent" ? "default" : "outline"}
-                    onClick={() => setPreset("permanent")}
-                  >
-                    {t("永久")}
-                  </Button>
-                </>
-              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                variant={preset === "custom_days" ? "default" : "outline"}
+                onClick={() => setPreset("custom_days")}
+              >
+                {t("自定义天数")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={preset === "permanent" ? "default" : "outline"}
+                onClick={() => setPreset("permanent")}
+              >
+                {t("永久")}
+              </Button>
             </div>
             {preset === "custom" ? (
               <div className="mt-1 flex items-center gap-2">
@@ -430,7 +425,7 @@ export default function TimedGrantDialog({
                 />
                 <span className="text-caption text-muted-foreground">{t("小时（1–24，上限 24 小时）")}</span>
               </div>
-            ) : preset === "custom_days" && !isFull ? (
+            ) : preset === "custom_days" ? (
               <div className="mt-1 flex items-center gap-2">
                 <Input
                   type="number"
